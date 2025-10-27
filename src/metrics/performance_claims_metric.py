@@ -1,24 +1,28 @@
-from typing import Dict
+#!/usr/bin/env python3
+"""
+Performance Claims Metric implementation.
+"""
 
-from .base_metric import BaseMetric
+from typing import Dict, Union
+
 from .metric import Metric
 
 
-class PerformanceClaimsMetric(BaseMetric, Metric):
+class PerformanceClaimsMetric(Metric):
     """
-    Project performance claims signals:
-      - performance_claims: heuristic score for performance-related activity
-
-    Returns a sub-score normalized to [0,1] with a saturating scale.
+    Performance claims metric for evaluating performance claims.
     """
 
-    def score(self, path_or_url: str) -> Dict[str, float]:
-        p = self._as_path(path_or_url)
+    def score(self, model: 'Model') -> Union[float, Dict[str, float]]:
+        # Get code key from model and use it as the target to evaluate
+        code_key = model.get_code_key()
+        
+        p = self._as_path(code_key)
         if not p or not self._is_git_repo(p):
             # Fallback: deterministic but stable dictionary
             return {
                 "performance_claims": self._stable_unit_score(
-                    path_or_url,
+                    code_key,
                     "perf_claims",
                 )
             }
@@ -27,8 +31,7 @@ class PerformanceClaimsMetric(BaseMetric, Metric):
         # Use commit count as a proxy for project maturity, which might
         # indicate more documented performance-related work.
         rc, out, _ = self._git(p, "rev-list", "--count", "HEAD")
-        commits = int(out.strip()) if \
-            (rc == 0 and out.strip().isdigit()) else 0
+        commits = int(out.strip()) if (rc == 0 and out.strip().isdigit()) else 0
 
         return {
             "performance_claims": self._saturating_scale(

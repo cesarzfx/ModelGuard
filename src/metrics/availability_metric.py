@@ -1,26 +1,25 @@
+from typing import Dict, Union, TYPE_CHECKING
 from datetime import datetime, timezone
-from typing import Dict
 
-from src.metrics.metric import Metric
+if TYPE_CHECKING:
+    from src.model import Model
 
-from .base_metric import BaseMetric
+from .metric import Metric
 
 
-class AvailabilityMetric(BaseMetric, Metric):
+class AvailabilityMetric(Metric):
     """
-    Availability heuristic:
-      - Repo directory exists -> base availability.
-      - Git repo with reachable HEAD -> more.
-      - Recent commits in last 365 days -> best.
-    Fallback: stable placeholder if not a local path.
+    Availability metric for evaluating model availability.
     """
 
-    def score(self, path_or_url: str) -> Dict[str, float]:
-        p = self._as_path(path_or_url)
+    def score(self, model: 'Model') -> Union[float, Dict[str, float]]:
+        # Get code key from model and use it as the target to evaluate
+        code_key = model.get_code_key()
+        
+        p = self._as_path(code_key)
         if not p:
             return {
-                "availability":
-                    self._stable_unit_score(path_or_url, "availability")
+                "availability": self._stable_unit_score(code_key, "availability")
             }
 
         score = 0.0
